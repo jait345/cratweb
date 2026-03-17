@@ -18,6 +18,14 @@
 - **Validación de Datos:** Implementación de esquemas con **Zod** para asegurar que cualquier JSON de página cumpla con la estructura requerida antes de ser procesado.
 - **Soporte de Estilos:** Definición detallada de propiedades de estilo (padding, margin, colores, etc.) incluyendo soporte inicial para valores responsivos.
 
+### **Interactividad y Editor (Estado "Done")**
+- **Gestión de Estado (Zustand):** Implementado el `useEditorStore` para manejar el árbol de la página, selección de nodos, adición, eliminación y actualización de propiedades/estilos.
+- **Sistema de Drag & Drop:** Integración completa de `@dnd-kit`. Los componentes pueden ser arrastrados desde el Sidebar y soltados en el Canvas.
+- **Renderizado Dinámico:** El `ComponentRenderer` ahora soporta y renderiza visualmente: `HeroSection`, `Button`, `Text`, `Image`, `Navbar`, `Footer`, `Container` y `Section`, utilizando el `ui-kit` compartido.
+- **Panel de Propiedades Avanzado:** Interfaz funcional para editar:
+    - **Contenido:** Campos específicos por tipo de componente (ej. URL de imagen, texto de botón, marca de navbar).
+    - **Apariencia:** Control total sobre colores de fondo/texto, padding (4 direcciones), margin, tamaño de fuente, grosor y bordes redondeados.
+
 ### **API Backend (`apps/api`)**
 - **Servidor Base:** Implementado con Express.js, incluyendo middleware de seguridad (`helmet`), manejo de CORS y limitación de peticiones (`rate-limit`).
 - **Exportador React:** Primera versión funcional del `ReactExporter`. Capaz de transformar un `PageNode` recursivamente en un componente funcional de React con estilos inline y clases de Tailwind.
@@ -32,15 +40,10 @@
 
 ## 2. Próximas Implementaciones (Roadmap)
 
-### **Fase 2: Interactividad y Canvas**
-- **Implementación del Canvas:** Desarrollo de la zona central de edición donde se renderizará el `Page JSON` en tiempo real.
-- **Lógica de Drag & Drop:** Integración de `dnd-kit` para permitir arrastrar componentes desde el panel lateral al canvas.
-- **Gestión de Estado:** Implementación de **Zustand** para manejar el árbol de la página y permitir operaciones de deshacer/rehacer (Undo/Redo).
-
-### **Fase 3: Panel de Propiedades y UI-Kit**
-- **Panel de Edición Dinámico:** Generación automática de controles de UI basados en las `editableProps` definidas en el registro.
-- **Desarrollo de UI-Kit:** Implementación real de los componentes en `packages/ui-kit` para que coincidan visualmente en el editor y en el código exportado.
-- **Previsualización Responsiva:** Herramienta para alternar entre vistas de Desktop, Tablet y Mobile.
+### **Fase 3: Refinamiento de UI y UI-Kit**
+- **Refinamiento de UI-Kit:** Ampliar el catálogo de componentes en `packages/ui-kit` (ej. Cards, Accordions, Forms).
+- **Previsualización Responsiva:** Herramienta para alternar entre vistas de Desktop, Tablet y Mobile en el editor.
+- **Undo / Redo:** Implementar historial de cambios para el editor.
 
 ### **Fase 4: Exportación y Persistencia**
 - **Nuevos Exportadores:** Desarrollo de exportadores para **PHP (Wordpress/Laravel)** y **HTML/CSS puro**.

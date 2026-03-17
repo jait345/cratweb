@@ -2,12 +2,23 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import mongoose from 'mongoose';
+import * as dotenv from 'dotenv';
 import { httpLogger } from './middleware/logger';
 import { errorHandler, notFoundHandler } from './middleware/error';
 import pageRoutes from './routes/page.routes';
+import authRoutes from './routes/auth.routes';
+
+dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 3001;
+
+// Database connection
+const mongoUri = process.env.MONGO_URI || 'mongodb://localhost:27017/cratweb';
+mongoose.connect(mongoUri)
+  .then(() => console.log('✅ Connected to MongoDB'))
+  .catch((err) => console.error('❌ MongoDB connection error:', err));
 
 // Configuración de seguridad básica
 app.use(helmet());
@@ -31,6 +42,7 @@ app.use('/api/', limiter);
 app.use(express.json());
 
 // Rutas de la API
+app.use('/api/auth', authRoutes);
 app.use('/api/pages', pageRoutes);
 
 // Endpoint de salud del sistema
@@ -39,9 +51,11 @@ app.get('/health', (req, res) => {
     status: 'ok', 
     timestamp: new Date().toISOString(),
     version: '0.1.0',
-    uptime: process.uptime()
+    uptime: process.uptime(),
+    dbStatus: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected'
   });
 });
+
 
 // Manejo de errores y 404
 app.use(notFoundHandler);

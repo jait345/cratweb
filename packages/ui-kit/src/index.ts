@@ -39,6 +39,8 @@ export interface HeroProps {
   ctaText?: string;
   ctaLink?: string;
   style?: React.CSSProperties;
+  className?: string;
+  onClick?: (e: React.MouseEvent) => void;
   children?: React.ReactNode;
 }
 
@@ -48,11 +50,14 @@ export const Hero: React.FC<HeroProps> = ({
   ctaText, 
   ctaLink, 
   style,
+  className = '',
+  onClick,
   children 
 }) => {
   return (
     <section 
-      className="py-20 px-10 text-center bg-gray-50 rounded-xl"
+      onClick={onClick}
+      className={`${className} py-20 px-10 text-center bg-gray-50 rounded-xl`}
       style={style}
     >
       <h1 className="text-5xl font-bold mb-4 text-gray-900">{title}</h1>

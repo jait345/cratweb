@@ -40,5 +40,11 @@ export const api = {
       method: 'DELETE',
     });
     if (!response.ok) throw new Error('Failed to delete page');
+  },
+
+  async exportPage(id: string, framework: string = 'react'): Promise<{ code: string }> {
+    const response = await fetch(`${API_URL}/pages/${id}/export?framework=${framework}`);
+    if (!response.ok) throw new Error('Failed to export page');
+    return response.json();
   }
 };

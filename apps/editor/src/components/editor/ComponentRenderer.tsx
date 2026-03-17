@@ -3,6 +3,7 @@ import { PageNode } from '@cratweb/schema';
 import { useEditorStore } from '../../store/editorStore';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { Button, Hero, Container } from '@cratweb/ui-kit';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -30,7 +31,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
     ));
   };
 
-  const baseStyles = {
+  const baseStyles: React.CSSProperties = {
     backgroundColor: node.styles.backgroundColor,
     color: node.styles.color,
     paddingTop: node.styles.padding?.top,
@@ -51,18 +52,21 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
   switch (node.type) {
     case 'Container':
       return (
-        <div 
-          onClick={handleClick}
+        <Container 
           style={baseStyles}
-          className={cn('w-full min-h-[50px] transition-all relative', selectionClass)}
         >
-          {renderChildren()}
-          {node.children?.length === 0 && (
-            <div className="p-4 text-gray-300 text-center border-2 border-dashed border-gray-100 rounded">
-              Contenedor vacío
-            </div>
-          )}
-        </div>
+          <div 
+            onClick={handleClick}
+            className={cn('w-full min-h-[50px] transition-all relative', selectionClass)}
+          >
+            {renderChildren()}
+            {node.children?.length === 0 && (
+              <div className="p-4 text-gray-300 text-center border-2 border-dashed border-gray-100 rounded">
+                Contenedor vacío
+              </div>
+            )}
+          </div>
+        </Container>
       );
     
     case 'Section':
@@ -76,18 +80,30 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
         </section>
       );
 
+    case 'HeroSection':
+      return (
+        <Hero
+          title={node.props.title || 'Título Hero'}
+          subtitle={node.props.subtitle}
+          ctaText={node.props.ctaText}
+          ctaLink={node.props.ctaLink}
+          style={baseStyles}
+          onClick={handleClick}
+          className={cn('transition-all relative', selectionClass)}
+        >
+          {renderChildren()}
+        </Hero>
+      );
+
     case 'Button':
       return (
-        <button
-          onClick={handleClick}
+        <Button
+          label={node.props.label || 'Haz clic aquí'}
+          variant={node.props.variant || 'primary'}
           style={baseStyles}
-          className={cn(
-            'px-4 py-2 bg-blue-600 text-white rounded transition-all relative',
-            selectionClass
-          )}
-        >
-          {node.props.label || 'Botón'}
-        </button>
+          onClick={handleClick}
+          className={cn('transition-all relative', selectionClass)}
+        />
       );
 
     case 'Text':
@@ -95,49 +111,65 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
         <p
           onClick={handleClick}
           style={baseStyles}
-          className={cn('transition-all relative', selectionClass)}
+          className={cn('transition-all relative py-2', selectionClass)}
         >
           {node.props.text || 'Escribe algo aquí...'}
         </p>
-      );
-
-    case 'HeroSection':
-      return (
-        <div 
-          onClick={handleClick}
-          style={baseStyles}
-          className={cn('w-full py-20 px-10 bg-gray-900 text-white flex flex-col items-center text-center gap-6 transition-all relative', selectionClass)}
-        >
-          <h1 className="text-5xl font-bold">{node.props.title || 'Título del Hero'}</h1>
-          <p className="text-xl text-gray-300 max-w-2xl">{node.props.subtitle || 'Subtítulo descriptivo para tu sitio web.'}</p>
-          <div className="flex gap-4">
-            <button className="px-6 py-3 bg-blue-600 rounded-lg font-medium">Empezar</button>
-            <button className="px-6 py-3 bg-white/10 rounded-lg font-medium backdrop-blur-sm">Saber más</button>
-          </div>
-        </div>
       );
 
     case 'Image':
       return (
         <div 
           onClick={handleClick}
-          style={baseStyles}
-          className={cn('w-full aspect-video bg-gray-100 flex items-center justify-center overflow-hidden rounded-lg transition-all relative', selectionClass)}
+          className={cn('transition-all relative inline-block', selectionClass)}
         >
-          {node.props.src ? (
-            <img src={node.props.src} alt={node.props.alt || ''} className="w-full h-full object-cover" />
-          ) : (
-            <div className="text-gray-400 flex flex-col items-center gap-2">
-              <span className="text-sm">Imagen</span>
-            </div>
-          )}
+          <img
+            src={node.props.src || 'https://via.placeholder.com/400x300'}
+            alt={node.props.alt || 'Placeholder'}
+            style={baseStyles}
+            className="max-w-full h-auto rounded"
+          />
         </div>
+      );
+
+    case 'Navbar':
+      return (
+        <nav
+          onClick={handleClick}
+          style={baseStyles}
+          className={cn('w-full flex items-center justify-between px-6 py-4 bg-white border-b transition-all relative', selectionClass)}
+        >
+          <div className="font-bold text-xl">{node.props.brand || 'CratWeb'}</div>
+          <div className="flex gap-4">
+            <span className="text-sm text-gray-600">Inicio</span>
+            <span className="text-sm text-gray-600">Servicios</span>
+            <span className="text-sm text-gray-600">Contacto</span>
+          </div>
+        </nav>
+      );
+
+    case 'Footer':
+      return (
+        <footer
+          onClick={handleClick}
+          style={baseStyles}
+          className={cn('w-full py-10 px-6 bg-gray-900 text-white transition-all relative mt-auto', selectionClass)}
+        >
+          <div className="text-center">
+            <p className="text-sm opacity-60">
+              {node.props.copyright || `© ${new Date().getFullYear()} CratWeb. Todos los derechos reservados.`}
+            </p>
+          </div>
+        </footer>
       );
 
     default:
       return (
-        <div onClick={handleClick} className={cn('p-4 border bg-yellow-50', selectionClass)}>
-          Componente {node.type} no implementado
+        <div 
+          onClick={handleClick}
+          className={cn('p-4 border border-red-200 bg-red-50 text-red-500 text-xs rounded transition-all relative', selectionClass)}
+        >
+          Componente desconocido: {node.type}
         </div>
       );
   }

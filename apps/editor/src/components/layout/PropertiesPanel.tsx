@@ -65,15 +65,29 @@ export const PropertiesPanel = () => {
           <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Contenido</h3>
           <div className="space-y-4">
             {selectedNode.type === 'Button' && (
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600">Etiqueta</label>
-                <input 
-                  type="text" 
-                  value={selectedNode.props.label || ''} 
-                  onChange={(e) => handlePropChange('label', e.target.value)}
-                  className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
+              <>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-gray-600">Etiqueta</label>
+                  <input 
+                    type="text" 
+                    value={selectedNode.props.label || ''} 
+                    onChange={(e) => handlePropChange('label', e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-gray-600">Variante</label>
+                  <select 
+                    value={selectedNode.props.variant || 'primary'} 
+                    onChange={(e) => handlePropChange('variant', e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                  >
+                    <option value="primary">Primario</option>
+                    <option value="secondary">Secundario</option>
+                    <option value="outline">Esquema (Outline)</option>
+                  </select>
+                </div>
+              </>
             )}
 
             {selectedNode.type === 'Text' && (
@@ -107,7 +121,72 @@ export const PropertiesPanel = () => {
                     className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
                   />
                 </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-gray-600">Texto CTA</label>
+                  <input 
+                    type="text" 
+                    value={selectedNode.props.ctaText || ''} 
+                    onChange={(e) => handlePropChange('ctaText', e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-gray-600">Enlace CTA</label>
+                  <input 
+                    type="text" 
+                    value={selectedNode.props.ctaLink || ''} 
+                    onChange={(e) => handlePropChange('ctaLink', e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
               </>
+            )}
+
+            {selectedNode.type === 'Image' && (
+              <>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-gray-600">URL Imagen</label>
+                  <input 
+                    type="text" 
+                    value={selectedNode.props.src || ''} 
+                    onChange={(e) => handlePropChange('src', e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-gray-600">Alt</label>
+                  <input 
+                    type="text" 
+                    value={selectedNode.props.alt || ''} 
+                    onChange={(e) => handlePropChange('alt', e.target.value)}
+                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+              </>
+            )}
+
+            {selectedNode.type === 'Navbar' && (
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-gray-600">Marca / Logo</label>
+                <input 
+                  type="text" 
+                  value={selectedNode.props.brand || ''} 
+                  onChange={(e) => handlePropChange('brand', e.target.value)}
+                  className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
+            )}
+
+            {selectedNode.type === 'Footer' && (
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-gray-600">Copyright</label>
+                <input 
+                  type="text" 
+                  value={selectedNode.props.copyright || ''} 
+                  onChange={(e) => handlePropChange('copyright', e.target.value)}
+                  className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
             )}
           </div>
         </section>
@@ -118,24 +197,141 @@ export const PropertiesPanel = () => {
             <Palette size={14} className="text-gray-400" />
             <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Apariencia</h3>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600">Fondo</label>
-              <input 
-                type="color" 
-                value={selectedNode.styles.backgroundColor || '#ffffff'} 
-                onChange={(e) => handleStyleChange('backgroundColor', e.target.value)}
-                className="w-full h-8 rounded-md cursor-pointer"
-              />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-gray-600">Fondo</label>
+                <input 
+                  type="color" 
+                  value={selectedNode.styles.backgroundColor || '#ffffff'} 
+                  onChange={(e) => handleStyleChange('backgroundColor', e.target.value)}
+                  className="w-full h-8 rounded-md cursor-pointer"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-gray-600">Texto</label>
+                <input 
+                  type="color" 
+                  value={selectedNode.styles.color || '#000000'} 
+                  onChange={(e) => handleStyleChange('color', e.target.value)}
+                  className="w-full h-8 rounded-md cursor-pointer"
+                />
+              </div>
             </div>
+
             <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600">Texto</label>
-              <input 
-                type="color" 
-                value={selectedNode.styles.color || '#000000'} 
-                onChange={(e) => handleStyleChange('color', e.target.value)}
-                className="w-full h-8 rounded-md cursor-pointer"
-              />
+              <label className="text-xs font-medium text-gray-600">Padding</label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Arriba</span>
+                  <input 
+                    type="text" 
+                    value={selectedNode.styles.padding?.top || ''} 
+                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, top: e.target.value })}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                    placeholder="20px"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Abajo</span>
+                  <input 
+                    type="text" 
+                    value={selectedNode.styles.padding?.bottom || ''} 
+                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, bottom: e.target.value })}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                    placeholder="20px"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Izquierda</span>
+                  <input 
+                    type="text" 
+                    value={selectedNode.styles.padding?.left || ''} 
+                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, left: e.target.value })}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                    placeholder="20px"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Derecha</span>
+                  <input 
+                    type="text" 
+                    value={selectedNode.styles.padding?.right || ''} 
+                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, right: e.target.value })}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                    placeholder="20px"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-gray-600">Margin</label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Arriba</span>
+                  <input 
+                    type="text" 
+                    value={selectedNode.styles.margin?.top || ''} 
+                    onChange={(e) => handleStyleChange('margin', { ...selectedNode.styles.margin, top: e.target.value })}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                    placeholder="0px"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Abajo</span>
+                  <input 
+                    type="text" 
+                    value={selectedNode.styles.margin?.bottom || ''} 
+                    onChange={(e) => handleStyleChange('margin', { ...selectedNode.styles.margin, bottom: e.target.value })}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                    placeholder="0px"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-gray-600">Tipografía</label>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Tamaño (px)</span>
+                  <input 
+                    type="text" 
+                    value={selectedNode.styles.fontSize || ''} 
+                    onChange={(e) => handleStyleChange('fontSize', e.target.value)}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                    placeholder="16px"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[10px] text-gray-400">Grosor</span>
+                  <select 
+                    value={selectedNode.styles.fontWeight || 'normal'} 
+                    onChange={(e) => handleStyleChange('fontWeight', e.target.value)}
+                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none bg-white"
+                  >
+                    <option value="300">Ligero</option>
+                    <option value="400">Normal</option>
+                    <option value="600">Semibold</option>
+                    <option value="700">Negrita</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <label className="text-xs font-medium text-gray-600">Borde</label>
+              <div className="space-y-1">
+                <span className="text-[10px] text-gray-400">Redondeado (px)</span>
+                <input 
+                  type="text" 
+                  value={selectedNode.styles.borderRadius || ''} 
+                  onChange={(e) => handleStyleChange('borderRadius', e.target.value)}
+                  className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
+                  placeholder="4px"
+                />
+              </div>
             </div>
           </div>
         </section>

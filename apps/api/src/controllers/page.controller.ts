@@ -22,7 +22,7 @@ export class PageController {
 
   async getById(req: Request, res: Response, next: NextFunction) {
     try {
-      const id = req.params.id as string;
+      const id = req.params.id;
       const page = await pageService.getPageById(id);
       if (!page) {
         return res.status(404).json({ message: 'Page not found' });
@@ -45,7 +45,7 @@ export class PageController {
 
   async update(req: Request, res: Response, next: NextFunction) {
     try {
-      const id = req.params.id as string;
+      const id = req.params.id;
       const updatedPage = await pageService.updatePage(id, req.body);
       if (!updatedPage) {
         return res.status(404).json({ message: 'Page not found' });
@@ -58,12 +58,23 @@ export class PageController {
 
   async delete(req: Request, res: Response, next: NextFunction) {
     try {
-      const id = req.params.id as string;
+      const id = req.params.id;
       const deleted = await pageService.deletePage(id);
       if (!deleted) {
         return res.status(404).json({ message: 'Page not found' });
       }
       res.status(204).send();
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async export(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+      const framework = (req.query.framework as string) || 'react';
+      const code = await pageService.exportPage(id, framework as any);
+      res.json({ code });
     } catch (error) {
       next(error);
     }

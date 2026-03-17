@@ -15,6 +15,10 @@
     "zod": "latest",
     "uuid": "latest",
     "express-rate-limit": "latest",
+    "mongoose": "latest",
+    "jsonwebtoken": "latest",
+    "bcrypt": "latest",
+    "dotenv": "latest",
     "@cratweb/schema": "*"
   },
   "devDependencies": {
@@ -24,6 +28,8 @@
     "@types/morgan": "latest",
     "@types/uuid": "latest",
     "@types/cors": "latest",
+    "@types/jsonwebtoken": "latest",
+    "@types/bcrypt": "latest",
     "ts-node-dev": "latest"
   }
 }
