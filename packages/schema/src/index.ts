@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import z from 'zod';
 
 export type ComponentType = 
   | 'HeroSection' 
@@ -39,14 +39,14 @@ export const StylesSchema = z.object({
   fontSize: z.string().optional(),
   fontWeight: z.string().optional(),
   borderRadius: z.string().optional(),
-  responsive: z.record(z.any()).optional(), // Simplified for now
+  responsive: z.record(z.string(), z.any()).optional(), // Simplified for now
 }).optional();
 
-export const PageNodeSchema: z.ZodType<any> = z.lazy(() => z.object({
+export const PageNodeSchema: z.ZodType<PageNode> = z.lazy(() => z.object({
   id: z.string().uuid(),
   type: ComponentTypeSchema,
-  props: z.record(z.any()),
-  styles: StylesSchema,
+  props: z.record(z.string(), z.any()),
+  styles: StylesSchema as any,
   children: z.array(PageNodeSchema).optional(),
 }));
 

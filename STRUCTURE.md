@@ -7,18 +7,21 @@ cratweb/
 ├── apps/
 │   ├── editor/           # Aplicación React/Next.js (El Editor Visual)
 │   │   ├── src/
-│   │   │   ├── components/  # Componentes internos del editor (Canvas, Sidebar, Toolbar)
-│   │   │   ├── registry/    # Definición de componentes arrastrables
-│   │   │   ├── store/       # Estado global (Árbol de la página)
-│   │   │   └── hooks/       # Lógica de drag & drop
+│   │   │   ├── components/  # Componentes internos del editor
+│   │   │   │   ├── layout/  # Canvas, Sidebar, PropertiesPanel
+│   │   │   │   └── editor/  # DraggableItem, ComponentRenderer
+│   │   │   ├── store/       # Zustand (Árbol de la página)
+│   │   │   ├── lib/         # Utilidades de API
+│   │   │   └── app/         # Next.js App Router
 │   ├── api/              # Backend Node.js (Express)
 │   │   ├── src/
-│   │   │   ├── exporters/   # Generadores por framework (React, PHP, HTML)
 │   │   │   ├── controllers/ # Lógica de guardado y exportación
-│   │   │   └── utils/       # Saneamiento y validación
+│   │   │   ├── routes/      # Definición de endpoints
+│   │   │   ├── services/    # Lógica de negocio (In-memory store)
+│   │   │   └── middleware/  # Seguridad, Logging, Errores
 ├── packages/
-│   ├── ui-kit/           # Componentes base que se usan tanto en el editor como en el código exportado
-│   ├── schema/           # Tipos TypeScript y validaciones JSON Schema compartidas
+│   ├── ui-kit/           # Componentes base
+│   ├── schema/           # Tipos TypeScript y Zod Schemas
 ```
 
 ## Registro de Componentes (Registry)

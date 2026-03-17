@@ -11,6 +11,9 @@
     "express": "latest",
     "cors": "latest",
     "helmet": "latest",
+    "morgan": "latest",
+    "zod": "latest",
+    "uuid": "latest",
     "express-rate-limit": "latest",
     "@cratweb/schema": "*"
   },
@@ -18,6 +21,9 @@
     "typescript": "latest",
     "@types/express": "latest",
     "@types/node": "latest",
+    "@types/morgan": "latest",
+    "@types/uuid": "latest",
+    "@types/cors": "latest",
     "ts-node-dev": "latest"
   }
 }
