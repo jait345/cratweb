@@ -1,0 +1,23 @@
+{
+  "name": "@cratweb/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "ts-node-dev src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "express": "latest",
+    "cors": "latest",
+    "helmet": "latest",
+    "express-rate-limit": "latest",
+    "@cratweb/schema": "*"
+  },
+  "devDependencies": {
+    "typescript": "latest",
+    "@types/express": "latest",
+    "@types/node": "latest",
+    "ts-node-dev": "latest"
+  }
+}
