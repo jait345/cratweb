@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type ComponentType = 
   | 'HeroSection' 
   | 'Button' 
@@ -7,6 +9,46 @@ export type ComponentType =
   | 'Container' 
   | 'Navbar' 
   | 'Footer';
+
+export const ComponentTypeSchema = z.enum([
+  'HeroSection',
+  'Button',
+  'Text',
+  'Image',
+  'Section',
+  'Container',
+  'Navbar',
+  'Footer',
+]);
+
+export const StylesSchema = z.object({
+  backgroundColor: z.string().optional(),
+  color: z.string().optional(),
+  padding: z.object({
+    top: z.string().optional(),
+    bottom: z.string().optional(),
+    left: z.string().optional(),
+    right: z.string().optional(),
+  }).optional(),
+  margin: z.object({
+    top: z.string().optional(),
+    bottom: z.string().optional(),
+    left: z.string().optional(),
+    right: z.string().optional(),
+  }).optional(),
+  fontSize: z.string().optional(),
+  fontWeight: z.string().optional(),
+  borderRadius: z.string().optional(),
+  responsive: z.record(z.any()).optional(), // Simplified for now
+}).optional();
+
+export const PageNodeSchema: z.ZodType<any> = z.lazy(() => z.object({
+  id: z.string().uuid(),
+  type: ComponentTypeSchema,
+  props: z.record(z.any()),
+  styles: StylesSchema,
+  children: z.array(PageNodeSchema).optional(),
+}));
 
 export interface ResponsiveValue<T> {
   desktop: T;
