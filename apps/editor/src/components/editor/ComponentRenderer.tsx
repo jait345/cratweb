@@ -12,18 +12,19 @@ function cn(...inputs: ClassValue[]) {
 
 interface ComponentRendererProps {
   node: PageNode;
+  preview?: boolean;
 }
 
-export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) => {
+export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node, preview = false }) => {
   const setSelectedNodeId = useEditorStore((state) => state.setSelectedNodeId);
   const selectedNodeId = useEditorStore((state) => state.selectedNodeId);
   
-  const isSelected = selectedNodeId === node.id;
+  const isSelected = !preview && selectedNodeId === node.id;
   const isContainer = ['Container', 'Section', 'HeroSection'].includes(node.type);
 
   const { setNodeRef, isOver } = useDroppable({
     id: `droppable-${node.id}`,
-    disabled: !isContainer,
+    disabled: preview || !isContainer,
     data: {
       type: 'container',
       nodeId: node.id
@@ -31,6 +32,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
   });
 
   const handleClick = (e: React.MouseEvent) => {
+    if (preview) return;
     e.stopPropagation();
     setSelectedNodeId(node.id);
   };
@@ -38,7 +40,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
   const renderChildren = () => {
     if (!node.children) return null;
     return node.children.map((child) => (
-      <ComponentRenderer key={child.id} node={child} />
+      <ComponentRenderer key={child.id} node={child} preview={preview} />
     ));
   };
 
@@ -78,8 +80,8 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
 
   const baseStyles = getResponsiveStyles();
 
-  const selectionClass = isSelected ? 'ring-2 ring-blue-500 ring-inset' : 'hover:ring-1 hover:ring-blue-300 hover:ring-inset';
-  const dropClass = isOver ? 'bg-blue-50 bg-opacity-30 ring-2 ring-blue-400 ring-dashed' : '';
+  const selectionClass = isSelected ? 'ring-2 ring-blue-500 ring-inset' : (!preview ? 'hover:ring-1 hover:ring-blue-300 hover:ring-inset' : '');
+  const dropClass = isOver && !preview ? 'bg-blue-50 bg-opacity-30 ring-2 ring-blue-400 ring-dashed' : '';
 
   switch (node.type) {
     case 'Container':
@@ -91,7 +93,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
         >
           <Container style={baseStyles}>
             {renderChildren()}
-            {node.children?.length === 0 && (
+            {node.children?.length === 0 && !preview && (
               <div className="p-12 text-gray-300 text-center border-2 border-dashed border-gray-100 rounded-lg">
                 Arrastra componentes aquí (Contenedor)
               </div>
@@ -110,7 +112,7 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
           <Section style={baseStyles}>
             <Container>
               {renderChildren()}
-              {node.children?.length === 0 && (
+              {node.children?.length === 0 && !preview && (
                 <div className="p-12 text-gray-300 text-center border-2 border-dashed border-gray-100 rounded-lg">
                   Arrastra componentes aquí (Sección)
                 </div>

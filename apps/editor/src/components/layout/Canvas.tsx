@@ -23,6 +23,11 @@ export const Canvas = () => {
 
   return (
     <section className="flex-1 bg-gray-100 p-8 overflow-y-auto transition-all duration-300">
+      {/* Inyección de CSS Personalizado */}
+      {pageData.customCSS && (
+        <style dangerouslySetInnerHTML={{ __html: pageData.customCSS }} />
+      )}
+      
       <div 
         ref={setNodeRef}
         className={`bg-white min-h-[1000px] shadow-2xl rounded-lg mx-auto w-full ${viewportWidth} overflow-hidden transition-all duration-300 relative ${

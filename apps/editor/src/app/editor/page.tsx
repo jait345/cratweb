@@ -17,11 +17,29 @@ import { PropertiesPanel } from '../../components/layout/PropertiesPanel';
 import { useEditorStore } from '../../store/editorStore';
 import { api } from '../../lib/api';
 import { ExportModal } from '../../components/ui/ExportModal';
-import { Monitor, Tablet, Smartphone, ArrowLeft, Loader2 } from 'lucide-react';
+import { AssetLibrary } from '../../components/ui/AssetLibrary';
+import { templates } from '../../registry/templates';
+import { 
+  Monitor, 
+  Tablet, 
+  Smartphone, 
+  ArrowLeft, 
+  Loader2, 
+  Eye, 
+  Save, 
+  Send, 
+  ChevronLeft, 
+  ChevronRight,
+  Layout,
+  LogOut
+} from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../../context/AuthContext';
 
 export default function EditorPage() {
+  const { logout } = useAuth();
   const searchParams = useSearchParams();
   const pageId = searchParams.get('id');
   
@@ -35,6 +53,10 @@ export default function EditorPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [propsOpen, setPropsOpen] = useState(true);
+  const [isAssetLibraryOpen, setIsAssetLibraryOpen] = useState(false);
+  const [assetCallback, setAssetCallback] = useState<((url: string) => void) | null>(null);
 
   useEffect(() => {
     if (pageId) {
@@ -43,6 +65,14 @@ export default function EditorPage() {
       setIsLoading(false);
     }
   }, [pageId]);
+
+  // Exponer función global para abrir librería de assets
+  useEffect(() => {
+    (window as any).openAssetLibrary = (callback: (url: string) => void) => {
+      setAssetCallback(() => callback);
+      setIsAssetLibraryOpen(true);
+    };
+  }, []);
 
   const loadPage = async (id: string) => {
     setIsLoading(true);
@@ -87,14 +117,19 @@ export default function EditorPage() {
     setActiveId(null);
 
     if (over) {
-      const componentType = active.data.current?.componentType;
-      const targetNodeId = over.data.current?.nodeId;
+      const type = active.data.current?.type;
+      const targetNodeId = over.data.current?.nodeId || 'root';
 
-      if (componentType) {
-        if (over.id === 'canvas-root') {
-          addNode('root', componentType);
-        } else if (targetNodeId) {
+      if (type === 'new-component') {
+        const componentType = active.data.current?.componentType;
+        if (componentType) {
           addNode(targetNodeId, componentType);
+        }
+      } else if (type === 'new-template') {
+        const templateId = active.data.current?.templateId;
+        const template = templates.find(t => t.id === templateId);
+        if (template) {
+          addTemplate(targetNodeId, template.root);
         }
       }
     }
@@ -102,9 +137,9 @@ export default function EditorPage() {
 
   if (isLoading) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-gray-50 gap-4">
-        <Loader2 size={48} className="text-blue-600 animate-spin" />
-        <p className="text-gray-500 font-medium animate-pulse">Cargando el editor...</p>
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-slate-50">
+        <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
+        <p className="text-slate-500 font-medium animate-pulse">Iniciando el estudio creativo...</p>
       </div>
     );
   }
@@ -112,97 +147,177 @@ export default function EditorPage() {
   return (
     <DndContext 
       sensors={sensors} 
-      collisionDetection={closestCenter}
+      collisionDetection={closestCenter} 
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
-      <main className="flex h-screen w-screen overflow-hidden bg-white">
-        <Sidebar />
+      <div className="flex flex-col h-screen overflow-hidden bg-[#F1F5F9]">
+        {/* Modern Header */}
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-50 shadow-sm">
+          <div className="flex items-center gap-6">
+            <Link 
+              href="/dashboard"
+              className="p-2 hover:bg-slate-50 rounded-xl transition-colors text-slate-400 hover:text-slate-900 group"
+            >
+              <ArrowLeft size={20} className="group-hover:-translate-x-0.5 transition-transform" />
+            </Link>
+            
+            <div className="h-8 w-px bg-slate-100"></div>
+            
+            <div className="flex flex-col">
+              <span className="text-sm font-bold text-slate-900 truncate max-w-[200px]">{pageData.title}</span>
+              <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Borrador Autoguardado</span>
+            </div>
+          </div>
 
-        <div className="flex-1 flex flex-col relative overflow-hidden">
-          <header className="h-14 border-b bg-white flex items-center px-6 justify-between shadow-sm z-10">
-            <div className="flex items-center gap-4">
-              <Link 
-                href="/dashboard"
-                className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
-                title="Volver al Dashboard"
+          {/* Viewport Controls */}
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 shadow-inner">
+            {[
+              { id: 'desktop', icon: Monitor, label: 'Desktop' },
+              { id: 'tablet', icon: Tablet, label: 'Tablet' },
+              { id: 'mobile', icon: Smartphone, label: 'Mobile' }
+            ].map((v) => (
+              <button
+                key={v.id}
+                onClick={() => setViewport(v.id as any)}
+                className={`relative p-2.5 rounded-xl transition-all flex items-center gap-2 ${
+                  viewport === v.id 
+                    ? 'bg-white text-blue-600 shadow-sm' 
+                    : 'text-slate-400 hover:text-slate-600'
+                }`}
+                title={v.label}
               >
-                <ArrowLeft size={20} />
-              </Link>
-              <div className="h-6 w-px bg-gray-200"></div>
-              <div className="font-bold text-gray-800 text-lg">
-                {pageData.title} <span className="text-gray-400 font-normal ml-2">| Editor</span>
+                <v.icon size={18} />
+                {viewport === v.id && (
+                  <motion.span 
+                    layoutId="viewport-label"
+                    className="text-xs font-bold pr-1"
+                  >
+                    {v.label}
+                  </motion.span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => window.open(`/preview/${pageData.id}`, '_blank')}
+              className="flex items-center gap-2 px-4 py-2 text-slate-600 font-bold text-sm hover:bg-slate-50 rounded-xl transition-colors"
+            >
+              <Eye size={18} />
+              <span>Vista previa</span>
+            </button>
+            
+            <button 
+              onClick={handleSave}
+              disabled={isSaving}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                isSaving 
+                  ? 'bg-slate-100 text-slate-400' 
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm active:scale-95'
+              }`}
+            >
+              {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+              <span>{isSaving ? 'Guardando...' : 'Guardar'}</span>
+            </button>
+
+            <button 
+              onClick={() => setIsExportModalOpen(true)}
+              className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 active:scale-95"
+            >
+              <Send size={18} />
+              <span>Publicar</span>
+            </button>
+
+            <div className="h-8 w-px bg-slate-100 ml-1"></div>
+
+            <button 
+              onClick={logout}
+              className="p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+              title="Cerrar Sesión"
+            >
+              <LogOut size={20} />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 flex overflow-hidden relative">
+          {/* Collapsible Sidebar */}
+          <motion.div 
+            animate={{ width: sidebarOpen ? 280 : 0 }}
+            className="bg-white border-r border-slate-200 overflow-hidden relative z-40"
+          >
+            <Sidebar />
+          </motion.div>
+          <button 
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="absolute left-0 top-1/2 -translate-y-1/2 translate-x-[265px] z-50 p-1.5 bg-white border border-slate-200 rounded-full shadow-md text-slate-400 hover:text-slate-900 transition-all"
+            style={{ transform: `translateY(-50%) translateX(${sidebarOpen ? '265px' : '5px'})` }}
+          >
+            {sidebarOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+          </button>
+
+          <div className="flex-1 flex flex-col relative overflow-hidden bg-[#F1F5F9]">
+            <Canvas />
+          </div>
+
+          {/* Collapsible Properties Panel */}
+          <motion.div 
+            animate={{ width: propsOpen ? 320 : 0 }}
+            className="bg-white border-l border-slate-200 overflow-hidden relative z-40"
+          >
+            <PropertiesPanel />
+          </motion.div>
+          <button 
+            onClick={() => setPropsOpen(!propsOpen)}
+            className="absolute right-0 top-1/2 -translate-y-1/2 -translate-x-[305px] z-50 p-1.5 bg-white border border-slate-200 rounded-full shadow-md text-slate-400 hover:text-slate-900 transition-all"
+            style={{ transform: `translateY(-50%) translateX(${propsOpen ? '-305px' : '-5px'})` }}
+          >
+            {propsOpen ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
+        </main>
+
+        <DragOverlay dropAnimation={{
+          sideEffects: defaultDropAnimationSideEffects({
+            styles: {
+              active: {
+                opacity: '0.5',
+              },
+            },
+          }),
+        }}>
+          {activeId ? (
+            <div className="p-4 bg-white border-2 border-blue-500 rounded-2xl shadow-2xl flex items-center gap-3 opacity-90 cursor-grabbing w-64 ring-8 ring-blue-50">
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white">
+                <Layout size={20} />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-xs font-bold text-blue-600 uppercase tracking-tighter">Añadiendo</span>
+                <span className="text-sm font-bold text-slate-800">Elemento Web</span>
               </div>
             </div>
-
-            <div className="flex items-center bg-gray-100 p-1 rounded-lg gap-1 shadow-inner">
-              <button 
-                onClick={() => setViewport('desktop')}
-                className={`p-1.5 rounded-md transition-all ${viewport === 'desktop' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
-                title="Vista de Escritorio"
-              >
-                <Monitor size={18} />
-              </button>
-              <button 
-                onClick={() => setViewport('tablet')}
-                className={`p-1.5 rounded-md transition-all ${viewport === 'tablet' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
-                title="Vista de Tablet"
-              >
-                <Tablet size={18} />
-              </button>
-              <button 
-                onClick={() => setViewport('mobile')}
-                className={`p-1.5 rounded-md transition-all ${viewport === 'mobile' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
-                title="Vista de Móvil"
-              >
-                <Smartphone size={18} />
-              </button>
-            </div>
-
-            <div className="flex gap-3">
-              <button 
-                onClick={handleSave}
-                disabled={isSaving}
-                className="px-4 py-2 bg-green-600 text-white text-sm font-semibold rounded-lg hover:bg-green-700 transition disabled:opacity-50 flex items-center gap-2"
-              >
-                {isSaving ? 'Guardando...' : 'Guardar'}
-              </button>
-              <button 
-                onClick={() => setIsExportModalOpen(true)}
-                className="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition flex items-center gap-2 shadow-md shadow-blue-100"
-              >
-                Exportar Código
-              </button>
-            </div>
-          </header>
-
-          <Canvas />
-        </div>
-
-        <PropertiesPanel />
-      </main>
-      
-      <DragOverlay dropAnimation={{
-        sideEffects: defaultDropAnimationSideEffects({
-          styles: {
-            active: {
-              opacity: '0.5',
-            },
-          },
-        }),
-      }}>
-        {activeId ? (
-          <div className="p-4 bg-white border-2 border-blue-500 rounded-xl shadow-2xl flex items-center gap-3 opacity-90 cursor-grabbing w-64 ring-4 ring-blue-50">
-            <div className="w-5 h-5 bg-blue-500 rounded-md" />
-            <span className="text-sm font-bold text-gray-700">Añadiendo componente...</span>
-          </div>
-        ) : null}
-      </DragOverlay>
+          ) : null}
+        </DragOverlay>
 
       <ExportModal 
         isOpen={isExportModalOpen} 
         onClose={() => setIsExportModalOpen(false)} 
         pageId={pageData.id}
+      />
+
+      <AssetLibrary 
+        isOpen={isAssetLibraryOpen}
+        onClose={() => {
+          setIsAssetLibraryOpen(false);
+          setAssetCallback(null);
+        }}
+        projectId={pageData.projectId}
+        onSelect={(url) => {
+          if (assetCallback) assetCallback(url);
+          setIsAssetLibraryOpen(false);
+          setAssetCallback(null);
+        }}
       />
     </DndContext>
   );

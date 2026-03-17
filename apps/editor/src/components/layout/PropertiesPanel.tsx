@@ -1,16 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useEditorStore } from '../../store/editorStore';
 import { PageNode } from '@cratweb/schema';
-import { Trash2, Settings, Palette, Monitor, Tablet, Smartphone } from 'lucide-react';
+import { Trash2, Settings, Palette, Monitor, Tablet, Smartphone, Type, Layout, Box, Sliders, ChevronDown, Code, Image as ImageIcon } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export const PropertiesPanel = () => {
   const selectedNodeId = useEditorStore((state) => state.selectedNodeId);
   const pageData = useEditorStore((state) => state.pageData);
   const viewport = useEditorStore((state) => state.viewport);
-  const setViewport = useEditorStore((state) => state.setViewport);
   const updateNodeProps = useEditorStore((state) => state.updateNodeProps);
   const updateNodeStyles = useEditorStore((state) => state.updateNodeStyles);
   const removeNode = useEditorStore((state) => state.removeNode);
+  const updateCustomCSS = useEditorStore((state) => state.updateCustomCSS);
+
+  const [activeTab, setActiveTab] = useState<'content' | 'design' | 'advanced' | 'css'>('content');
 
   const findNode = (node: PageNode, id: string): PageNode | null => {
     if (node.id === id) return node;
@@ -27,13 +30,13 @@ export const PropertiesPanel = () => {
 
   if (!selectedNode) {
     return (
-      <aside className="w-72 bg-gray-50 border-l h-full p-6 overflow-y-auto">
-        <div className="flex flex-col items-center justify-center h-full text-center text-gray-400">
-          <Settings size={48} className="mb-4 opacity-20" />
-          <h3 className="font-medium">Sin selección</h3>
-          <p className="text-sm mt-1">Selecciona un elemento para editar sus propiedades</p>
+      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-white">
+        <div className="w-20 h-20 bg-slate-50 rounded-[2.5rem] flex items-center justify-center text-slate-200 mb-6">
+          <Settings size={40} />
         </div>
-      </aside>
+        <h3 className="text-lg font-bold text-slate-800 mb-2">Sin selección</h3>
+        <p className="text-sm text-slate-400 max-w-[200px] leading-relaxed">Selecciona cualquier elemento en el lienzo para ajustar sus propiedades.</p>
+      </div>
     );
   }
 
@@ -42,381 +45,293 @@ export const PropertiesPanel = () => {
   };
 
   const handleStyleChange = (key: string, value: any) => {
-    if (viewport === 'desktop') {
-      updateNodeStyles(selectedNode.id, { [key]: value });
+    // If it's a responsive style, we update based on current viewport
+    if (viewport !== 'desktop') {
+      const responsive = { ...(selectedNode.styles.responsive || {}) };
+      responsive[viewport] = { 
+        ...(responsive[viewport] || {}),
+        [key]: value 
+      };
+      updateNodeStyles(selectedNode.id, { responsive });
     } else {
-      const responsiveStyles = selectedNode.styles.responsive || {};
-      const currentViewportStyles = responsiveStyles[viewport as 'tablet' | 'mobile'] || {};
-      
-      updateNodeStyles(selectedNode.id, {
-        responsive: {
-          ...responsiveStyles,
-          [viewport]: {
-            ...currentViewportStyles,
-            [key]: value
-          }
-        }
-      });
+      updateNodeStyles(selectedNode.id, { [key]: value });
     }
   };
 
-  const getStyleValue = (key: string, defaultValue: string = '') => {
-    if (viewport === 'desktop') {
-      return selectedNode.styles[key as keyof typeof selectedNode.styles] || defaultValue;
+  const getStyleValue = (key: string) => {
+    if (viewport !== 'desktop' && selectedNode.styles.responsive?.[viewport]?.[key] !== undefined) {
+      return selectedNode.styles.responsive[viewport][key];
     }
-    const responsiveStyles = selectedNode.styles.responsive || {};
-    const viewportStyles = responsiveStyles[viewport as 'tablet' | 'mobile'] || {};
-    return viewportStyles[key as keyof typeof viewportStyles] || selectedNode.styles[key as keyof typeof selectedNode.styles] || defaultValue;
+    return (selectedNode.styles as any)[key];
   };
 
   return (
-    <aside className="w-72 bg-white border-l h-full flex flex-col overflow-hidden shadow-xl">
-      <div className="p-4 border-b flex items-center justify-between bg-gray-50">
-        <div className="flex items-center gap-2">
-          <Settings size={18} className="text-blue-500" />
-          <h2 className="font-bold text-gray-700">{selectedNode.type}</h2>
+    <div className="w-full h-full flex flex-col bg-white overflow-hidden">
+      {/* Panel Header */}
+      <div className="px-6 py-6 border-b border-slate-100 bg-slate-50/50">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-100">
+              <Box size={20} />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Componente</span>
+              <span className="text-sm font-black text-slate-900">{selectedNode.type}</span>
+            </div>
+          </div>
+          <button 
+            onClick={() => removeNode(selectedNode.id)}
+            className="p-2.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+            title="Eliminar elemento"
+          >
+            <Trash2 size={18} />
+          </button>
         </div>
-        <button 
-          onClick={() => removeNode(selectedNode.id)}
-          className="p-2 text-red-500 hover:bg-red-50 rounded-full transition-colors"
-          title="Eliminar elemento"
-        >
-          <Trash2 size={16} />
-        </button>
+
+        {/* Tab Switcher */}
+        <div className="flex bg-slate-100 p-1 rounded-xl">
+          {[
+            { id: 'content', icon: Type, label: 'Prop' },
+            { id: 'design', icon: Palette, label: 'Style' },
+            { id: 'advanced', icon: Sliders, label: 'Adv' },
+            { id: 'css', icon: Code, label: 'CSS' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[9px] font-bold uppercase tracking-wider transition-all ${
+                activeTab === tab.id 
+                  ? 'bg-white text-blue-600 shadow-sm' 
+                  : 'text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              <tab.icon size={13} />
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
-        {/* Contenido específico del componente */}
-        <section>
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Contenido</h3>
-          <div className="space-y-4">
-            {selectedNode.type === 'Button' && (
-              <>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">Etiqueta</label>
-                  <input 
-                    type="text" 
-                    value={selectedNode.props.label || ''} 
-                    onChange={(e) => handlePropChange('label', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">Variante</label>
-                  <select 
+      <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+        <AnimatePresence mode="wait">
+          {activeTab === 'content' && (
+            <motion.div
+              key="content"
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              className="space-y-6"
+            >
+              {selectedNode.type === 'Button' && (
+                <>
+                  <InputGroup label="Etiqueta" value={selectedNode.props.label} onChange={(v) => handlePropChange('label', v)} />
+                  <SelectGroup 
+                    label="Variante" 
                     value={selectedNode.props.variant || 'primary'} 
-                    onChange={(e) => handlePropChange('variant', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                  >
-                    <option value="primary">Primario</option>
-                    <option value="secondary">Secundario</option>
-                    <option value="outline">Esquema (Outline)</option>
-                  </select>
-                </div>
-              </>
-            )}
+                    options={[
+                      { label: 'Primario', value: 'primary' },
+                      { label: 'Secundario', value: 'secondary' },
+                      { label: 'Esquema', value: 'outline' }
+                    ]}
+                    onChange={(v) => handlePropChange('variant', v)} 
+                  />
+                </>
+              )}
+              {selectedNode.type === 'Text' && (
+                <TextAreaGroup label="Texto" value={selectedNode.props.text} onChange={(v) => handlePropChange('text', v)} />
+              )}
+              {selectedNode.type === 'HeroSection' && (
+                <>
+                  <InputGroup label="Título" value={selectedNode.props.title} onChange={(v) => handlePropChange('title', v)} />
+                  <TextAreaGroup label="Subtítulo" value={selectedNode.props.subtitle} onChange={(v) => handlePropChange('subtitle', v)} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <InputGroup label="Texto CTA" value={selectedNode.props.ctaText} onChange={(v) => handlePropChange('ctaText', v)} />
+                    <InputGroup label="Enlace CTA" value={selectedNode.props.ctaLink} onChange={(v) => handlePropChange('ctaLink', v)} />
+                  </div>
+                </>
+              )}
+              {selectedNode.type === 'Image' && (
+                <>
+                  <ImagePickerGroup 
+                    label="Imagen" 
+                    value={selectedNode.props.src} 
+                    onChange={(v) => handlePropChange('src', v)} 
+                  />
+                  <InputGroup label="Texto Alternativo" value={selectedNode.props.alt} onChange={(v) => handlePropChange('alt', v)} />
+                </>
+              )}
+            </motion.div>
+          )}
 
-            {selectedNode.type === 'Text' && (
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600">Texto</label>
-                <textarea 
-                  value={selectedNode.props.text || ''} 
-                  onChange={(e) => handlePropChange('text', e.target.value)}
-                  rows={4}
-                  className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none resize-none"
-                />
-              </div>
-            )}
+          {activeTab === 'design' && (
+            <motion.div
+              key="design"
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              className="space-y-8"
+            >
+              {/* Color Section */}
+              <section className="space-y-4">
+                <SectionHeader icon={Palette} title="Colores" />
+                <div className="grid grid-cols-2 gap-4">
+                  <ColorGroup label="Fondo" value={getStyleValue('backgroundColor') || '#ffffff'} onChange={(v) => handleStyleChange('backgroundColor', v)} />
+                  <ColorGroup label="Texto" value={getStyleValue('color') || '#000000'} onChange={(v) => handleStyleChange('color', v)} />
+                </div>
+              </section>
 
-            {selectedNode.type === 'HeroSection' && (
-              <>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">Título</label>
-                  <input 
-                    type="text" 
-                    value={selectedNode.props.title || ''} 
-                    onChange={(e) => handlePropChange('title', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">Subtítulo</label>
-                  <textarea 
-                    value={selectedNode.props.subtitle || ''} 
-                    onChange={(e) => handlePropChange('subtitle', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">Texto CTA</label>
-                  <input 
-                    type="text" 
-                    value={selectedNode.props.ctaText || ''} 
-                    onChange={(e) => handlePropChange('ctaText', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">Enlace CTA</label>
-                  <input 
-                    type="text" 
-                    value={selectedNode.props.ctaLink || ''} 
-                    onChange={(e) => handlePropChange('ctaLink', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-              </>
-            )}
-
-            {selectedNode.type === 'Image' && (
-              <>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">URL Imagen</label>
-                  <input 
-                    type="text" 
-                    value={selectedNode.props.src || ''} 
-                    onChange={(e) => handlePropChange('src', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-gray-600">Alt</label>
-                  <input 
-                    type="text" 
-                    value={selectedNode.props.alt || ''} 
-                    onChange={(e) => handlePropChange('alt', e.target.value)}
-                    className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-              </>
-            )}
-
-            {selectedNode.type === 'Navbar' && (
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600">Marca / Logo</label>
-                <input 
-                  type="text" 
-                  value={selectedNode.props.brand || ''} 
-                  onChange={(e) => handlePropChange('brand', e.target.value)}
-                  className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-            )}
-
-            {selectedNode.type === 'Footer' && (
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600">Copyright</label>
-                <input 
-                  type="text" 
-                  value={selectedNode.props.copyright || ''} 
-                  onChange={(e) => handlePropChange('copyright', e.target.value)}
-                  className="w-full px-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-                />
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Estilos comunes */}
-        <section>
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Palette size={14} className="text-gray-400" />
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Apariencia</h3>
-            </div>
-            <div className="flex bg-gray-100 rounded-md p-0.5 scale-90">
-              <button 
-                onClick={() => setViewport('desktop')}
-                className={`p-1 rounded ${viewport === 'desktop' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}
-                title="Escritorio"
-              >
-                <Monitor size={12} />
-              </button>
-              <button 
-                onClick={() => setViewport('tablet')}
-                className={`p-1 rounded ${viewport === 'tablet' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}
-                title="Tablet"
-              >
-                <Tablet size={12} />
-              </button>
-              <button 
-                onClick={() => setViewport('mobile')}
-                className={`p-1 rounded ${viewport === 'mobile' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}
-                title="Móvil"
-              >
-                <Smartphone size={12} />
-              </button>
-            </div>
-          </div>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600">Fondo</label>
-                <input 
-                  type="color" 
-                  value={getStyleValue('backgroundColor', '#ffffff')} 
-                  onChange={(e) => handleStyleChange('backgroundColor', e.target.value)}
-                  className="w-full h-8 rounded-md cursor-pointer"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600">Texto</label>
-                <input 
-                  type="color" 
-                  value={getStyleValue('color', '#000000')} 
-                  onChange={(e) => handleStyleChange('color', e.target.value)}
-                  className="w-full h-8 rounded-md cursor-pointer"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600 flex justify-between">
-                Padding
-                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Arriba</span>
-                  <input 
-                    type="text" 
-                    value={getStyleValue('padding')?.top || ''} 
-                    onChange={(e) => {
-                      const currentPadding = getStyleValue('padding') || {};
-                      handleStyleChange('padding', { ...currentPadding, top: e.target.value });
-                    }}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                    placeholder="20px"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Abajo</span>
-                  <input 
-                    type="text" 
-                    value={getStyleValue('padding')?.bottom || ''} 
-                    onChange={(e) => {
-                      const currentPadding = getStyleValue('padding') || {};
-                      handleStyleChange('padding', { ...currentPadding, bottom: e.target.value });
-                    }}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                    placeholder="20px"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Izquierda</span>
-                  <input 
-                    type="text" 
-                    value={getStyleValue('padding')?.left || ''} 
-                    onChange={(e) => {
-                      const currentPadding = getStyleValue('padding') || {};
-                      handleStyleChange('padding', { ...currentPadding, left: e.target.value });
-                    }}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                    placeholder="20px"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Derecha</span>
-                  <input 
-                    type="text" 
-                    value={getStyleValue('padding')?.right || ''} 
-                    onChange={(e) => {
-                      const currentPadding = getStyleValue('padding') || {};
-                      handleStyleChange('padding', { ...currentPadding, right: e.target.value });
-                    }}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                    placeholder="20px"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600 flex justify-between">
-                Margin
-                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Arriba</span>
-                  <input 
-                    type="text" 
-                    value={getStyleValue('margin')?.top || ''} 
-                    onChange={(e) => {
-                      const currentMargin = getStyleValue('margin') || {};
-                      handleStyleChange('margin', { ...currentMargin, top: e.target.value });
-                    }}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                    placeholder="0px"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Abajo</span>
-                  <input 
-                    type="text" 
-                    value={getStyleValue('margin')?.bottom || ''} 
-                    onChange={(e) => {
-                      const currentMargin = getStyleValue('margin') || {};
-                      handleStyleChange('margin', { ...currentMargin, bottom: e.target.value });
-                    }}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                    placeholder="0px"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600 flex justify-between">
-                Tipografía
-                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Tamaño (px)</span>
-                  <input 
-                    type="text" 
-                    value={getStyleValue('fontSize') || ''} 
-                    onChange={(e) => handleStyleChange('fontSize', e.target.value)}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                    placeholder="16px"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <span className="text-[10px] text-gray-400">Grosor</span>
-                  <select 
+              {/* Typography Section */}
+              <section className="space-y-4">
+                <SectionHeader icon={Type} title="Tipografía" />
+                <div className="grid grid-cols-2 gap-4">
+                  <InputGroup label="Tamaño (px)" value={getStyleValue('fontSize')} onChange={(v) => handleStyleChange('fontSize', v)} placeholder="16px" />
+                  <SelectGroup 
+                    label="Grosor" 
                     value={getStyleValue('fontWeight') || '400'} 
-                    onChange={(e) => handleStyleChange('fontWeight', e.target.value)}
-                    className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none bg-white"
-                  >
-                    <option value="300">Ligero</option>
-                    <option value="400">Normal</option>
-                    <option value="600">Semibold</option>
-                    <option value="700">Negrita</option>
-                  </select>
+                    options={[
+                      { label: 'Fino', value: '300' },
+                      { label: 'Regular', value: '400' },
+                      { label: 'Semibold', value: '600' },
+                      { label: 'Negrita', value: '700' }
+                    ]}
+                    onChange={(v) => handleStyleChange('fontWeight', v)} 
+                  />
                 </div>
-              </div>
-            </div>
+              </section>
 
-            <div className="space-y-2 pt-2">
-              <label className="text-xs font-medium text-gray-600 flex justify-between">
-                Borde
-                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
-              </label>
-              <div className="space-y-1">
-                <span className="text-[10px] text-gray-400">Redondeado (px)</span>
-                <input 
-                  type="text" 
-                  value={getStyleValue('borderRadius') || ''} 
-                  onChange={(e) => handleStyleChange('borderRadius', e.target.value)}
-                  className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
-                  placeholder="4px"
-                />
+              {/* Spacing Section */}
+              <section className="space-y-4">
+                <SectionHeader icon={Layout} title="Espaciado" viewport={viewport} />
+                <div className="grid grid-cols-2 gap-4">
+                  <InputGroup label="Padding T" value={selectedNode.styles.padding?.top} onChange={(v) => handleStyleChange('padding', { ...selectedNode.styles.padding, top: v })} placeholder="0px" />
+                  <InputGroup label="Padding B" value={selectedNode.styles.padding?.bottom} onChange={(v) => handleStyleChange('padding', { ...selectedNode.styles.padding, bottom: v })} placeholder="0px" />
+                  <InputGroup label="Padding L" value={selectedNode.styles.padding?.left} onChange={(v) => handleStyleChange('padding', { ...selectedNode.styles.padding, left: v })} placeholder="0px" />
+                  <InputGroup label="Padding R" value={selectedNode.styles.padding?.right} onChange={(v) => handleStyleChange('padding', { ...selectedNode.styles.padding, right: v })} placeholder="0px" />
+                </div>
+              </section>
+
+              {/* Borders Section */}
+              <section className="space-y-4">
+                <SectionHeader icon={Box} title="Bordes" />
+                <InputGroup label="Redondeado (px)" value={getStyleValue('borderRadius')} onChange={(v) => handleStyleChange('borderRadius', v)} placeholder="4px" />
+              </section>
+            </motion.div>
+          )}
+
+          {activeTab === 'advanced' && (
+            <motion.div
+              key="advanced"
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              className="space-y-6"
+            >
+              <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl">
+                <p className="text-xs text-slate-500 leading-relaxed italic">Las opciones avanzadas permiten configuraciones de ID personalizados, clases de Tailwind adicionales y animaciones de entrada.</p>
               </div>
-            </div>
-          </div>
-        </section>
+              <InputGroup label="ID Personalizado" value={selectedNode.id} onChange={() => {}} />
+              <InputGroup label="Clases CSS" value="" onChange={() => {}} placeholder="mt-10 hidden md:block" />
+            </motion.div>
+          )}
+
+          {activeTab === 'css' && (
+            <motion.div
+              key="css"
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              className="space-y-4"
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <Code size={14} className="text-blue-500" />
+                <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">CSS Global</h3>
+              </div>
+              <p className="text-[10px] text-slate-400 leading-relaxed mb-4">
+                Añade reglas CSS globales para la página. Puedes usar los IDs de los nodos (ej: <span className="text-blue-500 font-mono">#node-id</span>).
+              </p>
+              <textarea
+                value={pageData.customCSS || ''}
+                onChange={(e) => updateCustomCSS(e.target.value)}
+                placeholder="/* Tu CSS aquí */\n.mi-clase {\n  color: red;\n}"
+                className="w-full h-[300px] px-4 py-3 bg-slate-900 text-blue-300 font-mono text-xs border border-slate-800 rounded-xl focus:ring-2 focus:ring-blue-500/20 outline-none transition-all resize-none"
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-    </aside>
+    </div>
   );
 };
+
+// Helper Components
+const SectionHeader = ({ icon: Icon, title, viewport }: any) => (
+  <div className="flex items-center justify-between">
+    <div className="flex items-center gap-2">
+      <div className="w-6 h-6 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400">
+        <Icon size={14} />
+      </div>
+      <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{title}</h3>
+    </div>
+    {viewport && (
+      <span className="text-[8px] font-bold text-blue-500 bg-blue-50 px-2 py-0.5 rounded-full uppercase">{viewport}</span>
+    )}
+  </div>
+);
+
+const InputGroup = ({ label, value, onChange, placeholder }: any) => (
+  <div className="space-y-2">
+    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">{label}</label>
+    <input 
+      type="text" 
+      value={value || ''} 
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all placeholder:text-slate-300 font-medium"
+    />
+  </div>
+);
+
+const TextAreaGroup = ({ label, value, onChange }: any) => (
+  <div className="space-y-2">
+    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">{label}</label>
+    <textarea 
+      value={value || ''} 
+      onChange={(e) => onChange(e.target.value)}
+      rows={3}
+      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none font-medium"
+    />
+  </div>
+);
+
+const SelectGroup = ({ label, value, options, onChange }: any) => (
+  <div className="space-y-2">
+    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">{label}</label>
+    <div className="relative">
+      <select 
+        value={value} 
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-100 rounded-xl text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all appearance-none font-medium pr-10"
+      >
+        {options.map((opt: any) => (
+          <option key={opt.value} value={opt.value}>{opt.label}</option>
+        ))}
+      </select>
+      <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+    </div>
+  </div>
+);
+
+const ColorGroup = ({ label, value, onChange }: any) => (
+  <div className="space-y-2">
+    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">{label}</label>
+    <div className="flex gap-2 p-1.5 bg-slate-50 border border-slate-100 rounded-xl items-center">
+      <input 
+        type="color" 
+        value={value} 
+        onChange={(e) => onChange(e.target.value)}
+        className="w-8 h-8 rounded-lg border-0 p-0 cursor-pointer overflow-hidden"
+      />
+      <span className="text-xs font-mono text-slate-500 uppercase flex-1 text-center">{value}</span>
+    </div>
+  </div>
+);
