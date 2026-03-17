@@ -1,11 +1,13 @@
 import React from 'react';
 import { useEditorStore } from '../../store/editorStore';
 import { PageNode } from '@cratweb/schema';
-import { Trash2, Settings, Palette } from 'lucide-react';
+import { Trash2, Settings, Palette, Monitor, Tablet, Smartphone } from 'lucide-react';
 
 export const PropertiesPanel = () => {
   const selectedNodeId = useEditorStore((state) => state.selectedNodeId);
   const pageData = useEditorStore((state) => state.pageData);
+  const viewport = useEditorStore((state) => state.viewport);
+  const setViewport = useEditorStore((state) => state.setViewport);
   const updateNodeProps = useEditorStore((state) => state.updateNodeProps);
   const updateNodeStyles = useEditorStore((state) => state.updateNodeStyles);
   const removeNode = useEditorStore((state) => state.removeNode);
@@ -40,7 +42,31 @@ export const PropertiesPanel = () => {
   };
 
   const handleStyleChange = (key: string, value: any) => {
-    updateNodeStyles(selectedNode.id, { [key]: value });
+    if (viewport === 'desktop') {
+      updateNodeStyles(selectedNode.id, { [key]: value });
+    } else {
+      const responsiveStyles = selectedNode.styles.responsive || {};
+      const currentViewportStyles = responsiveStyles[viewport as 'tablet' | 'mobile'] || {};
+      
+      updateNodeStyles(selectedNode.id, {
+        responsive: {
+          ...responsiveStyles,
+          [viewport]: {
+            ...currentViewportStyles,
+            [key]: value
+          }
+        }
+      });
+    }
+  };
+
+  const getStyleValue = (key: string, defaultValue: string = '') => {
+    if (viewport === 'desktop') {
+      return selectedNode.styles[key as keyof typeof selectedNode.styles] || defaultValue;
+    }
+    const responsiveStyles = selectedNode.styles.responsive || {};
+    const viewportStyles = responsiveStyles[viewport as 'tablet' | 'mobile'] || {};
+    return viewportStyles[key as keyof typeof viewportStyles] || selectedNode.styles[key as keyof typeof selectedNode.styles] || defaultValue;
   };
 
   return (
@@ -193,9 +219,34 @@ export const PropertiesPanel = () => {
 
         {/* Estilos comunes */}
         <section>
-          <div className="flex items-center gap-2 mb-4">
-            <Palette size={14} className="text-gray-400" />
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Apariencia</h3>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Palette size={14} className="text-gray-400" />
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Apariencia</h3>
+            </div>
+            <div className="flex bg-gray-100 rounded-md p-0.5 scale-90">
+              <button 
+                onClick={() => setViewport('desktop')}
+                className={`p-1 rounded ${viewport === 'desktop' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}
+                title="Escritorio"
+              >
+                <Monitor size={12} />
+              </button>
+              <button 
+                onClick={() => setViewport('tablet')}
+                className={`p-1 rounded ${viewport === 'tablet' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}
+                title="Tablet"
+              >
+                <Tablet size={12} />
+              </button>
+              <button 
+                onClick={() => setViewport('mobile')}
+                className={`p-1 rounded ${viewport === 'mobile' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-400'}`}
+                title="Móvil"
+              >
+                <Smartphone size={12} />
+              </button>
+            </div>
           </div>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -203,7 +254,7 @@ export const PropertiesPanel = () => {
                 <label className="text-xs font-medium text-gray-600">Fondo</label>
                 <input 
                   type="color" 
-                  value={selectedNode.styles.backgroundColor || '#ffffff'} 
+                  value={getStyleValue('backgroundColor', '#ffffff')} 
                   onChange={(e) => handleStyleChange('backgroundColor', e.target.value)}
                   className="w-full h-8 rounded-md cursor-pointer"
                 />
@@ -212,7 +263,7 @@ export const PropertiesPanel = () => {
                 <label className="text-xs font-medium text-gray-600">Texto</label>
                 <input 
                   type="color" 
-                  value={selectedNode.styles.color || '#000000'} 
+                  value={getStyleValue('color', '#000000')} 
                   onChange={(e) => handleStyleChange('color', e.target.value)}
                   className="w-full h-8 rounded-md cursor-pointer"
                 />
@@ -220,14 +271,20 @@ export const PropertiesPanel = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600">Padding</label>
+              <label className="text-xs font-medium text-gray-600 flex justify-between">
+                Padding
+                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <span className="text-[10px] text-gray-400">Arriba</span>
                   <input 
                     type="text" 
-                    value={selectedNode.styles.padding?.top || ''} 
-                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, top: e.target.value })}
+                    value={getStyleValue('padding')?.top || ''} 
+                    onChange={(e) => {
+                      const currentPadding = getStyleValue('padding') || {};
+                      handleStyleChange('padding', { ...currentPadding, top: e.target.value });
+                    }}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                     placeholder="20px"
                   />
@@ -236,8 +293,11 @@ export const PropertiesPanel = () => {
                   <span className="text-[10px] text-gray-400">Abajo</span>
                   <input 
                     type="text" 
-                    value={selectedNode.styles.padding?.bottom || ''} 
-                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, bottom: e.target.value })}
+                    value={getStyleValue('padding')?.bottom || ''} 
+                    onChange={(e) => {
+                      const currentPadding = getStyleValue('padding') || {};
+                      handleStyleChange('padding', { ...currentPadding, bottom: e.target.value });
+                    }}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                     placeholder="20px"
                   />
@@ -246,8 +306,11 @@ export const PropertiesPanel = () => {
                   <span className="text-[10px] text-gray-400">Izquierda</span>
                   <input 
                     type="text" 
-                    value={selectedNode.styles.padding?.left || ''} 
-                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, left: e.target.value })}
+                    value={getStyleValue('padding')?.left || ''} 
+                    onChange={(e) => {
+                      const currentPadding = getStyleValue('padding') || {};
+                      handleStyleChange('padding', { ...currentPadding, left: e.target.value });
+                    }}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                     placeholder="20px"
                   />
@@ -256,8 +319,11 @@ export const PropertiesPanel = () => {
                   <span className="text-[10px] text-gray-400">Derecha</span>
                   <input 
                     type="text" 
-                    value={selectedNode.styles.padding?.right || ''} 
-                    onChange={(e) => handleStyleChange('padding', { ...selectedNode.styles.padding, right: e.target.value })}
+                    value={getStyleValue('padding')?.right || ''} 
+                    onChange={(e) => {
+                      const currentPadding = getStyleValue('padding') || {};
+                      handleStyleChange('padding', { ...currentPadding, right: e.target.value });
+                    }}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                     placeholder="20px"
                   />
@@ -266,14 +332,20 @@ export const PropertiesPanel = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600">Margin</label>
+              <label className="text-xs font-medium text-gray-600 flex justify-between">
+                Margin
+                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <span className="text-[10px] text-gray-400">Arriba</span>
                   <input 
                     type="text" 
-                    value={selectedNode.styles.margin?.top || ''} 
-                    onChange={(e) => handleStyleChange('margin', { ...selectedNode.styles.margin, top: e.target.value })}
+                    value={getStyleValue('margin')?.top || ''} 
+                    onChange={(e) => {
+                      const currentMargin = getStyleValue('margin') || {};
+                      handleStyleChange('margin', { ...currentMargin, top: e.target.value });
+                    }}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                     placeholder="0px"
                   />
@@ -282,8 +354,11 @@ export const PropertiesPanel = () => {
                   <span className="text-[10px] text-gray-400">Abajo</span>
                   <input 
                     type="text" 
-                    value={selectedNode.styles.margin?.bottom || ''} 
-                    onChange={(e) => handleStyleChange('margin', { ...selectedNode.styles.margin, bottom: e.target.value })}
+                    value={getStyleValue('margin')?.bottom || ''} 
+                    onChange={(e) => {
+                      const currentMargin = getStyleValue('margin') || {};
+                      handleStyleChange('margin', { ...currentMargin, bottom: e.target.value });
+                    }}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                     placeholder="0px"
                   />
@@ -292,13 +367,16 @@ export const PropertiesPanel = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-gray-600">Tipografía</label>
+              <label className="text-xs font-medium text-gray-600 flex justify-between">
+                Tipografía
+                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <span className="text-[10px] text-gray-400">Tamaño (px)</span>
                   <input 
                     type="text" 
-                    value={selectedNode.styles.fontSize || ''} 
+                    value={getStyleValue('fontSize') || ''} 
                     onChange={(e) => handleStyleChange('fontSize', e.target.value)}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                     placeholder="16px"
@@ -307,7 +385,7 @@ export const PropertiesPanel = () => {
                 <div className="space-y-1">
                   <span className="text-[10px] text-gray-400">Grosor</span>
                   <select 
-                    value={selectedNode.styles.fontWeight || 'normal'} 
+                    value={getStyleValue('fontWeight') || '400'} 
                     onChange={(e) => handleStyleChange('fontWeight', e.target.value)}
                     className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none bg-white"
                   >
@@ -321,12 +399,15 @@ export const PropertiesPanel = () => {
             </div>
 
             <div className="space-y-2 pt-2">
-              <label className="text-xs font-medium text-gray-600">Borde</label>
+              <label className="text-xs font-medium text-gray-600 flex justify-between">
+                Borde
+                <span className="text-[10px] text-blue-500 font-bold uppercase">{viewport}</span>
+              </label>
               <div className="space-y-1">
                 <span className="text-[10px] text-gray-400">Redondeado (px)</span>
                 <input 
                   type="text" 
-                  value={selectedNode.styles.borderRadius || ''} 
+                  value={getStyleValue('borderRadius') || ''} 
                   onChange={(e) => handleStyleChange('borderRadius', e.target.value)}
                   className="w-full px-2 py-1 border rounded text-xs focus:ring-1 focus:ring-blue-500 outline-none"
                   placeholder="4px"

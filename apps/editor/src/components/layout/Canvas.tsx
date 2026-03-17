@@ -5,6 +5,8 @@ import { ComponentRenderer } from '../editor/ComponentRenderer';
 
 export const Canvas = () => {
   const pageData = useEditorStore((state) => state.pageData);
+  const viewport = useEditorStore((state) => state.viewport);
+  
   const { setNodeRef, isOver } = useDroppable({
     id: 'canvas-root',
     data: {
@@ -13,11 +15,17 @@ export const Canvas = () => {
     }
   });
 
+  const viewportWidth = {
+    desktop: 'max-w-5xl',
+    tablet: 'max-w-2xl',
+    mobile: 'max-w-sm'
+  }[viewport];
+
   return (
-    <section className="flex-1 bg-gray-100 p-8 overflow-y-auto">
+    <section className="flex-1 bg-gray-100 p-8 overflow-y-auto transition-all duration-300">
       <div 
         ref={setNodeRef}
-        className={`bg-white min-h-[1000px] shadow-2xl rounded-lg mx-auto w-full max-w-5xl overflow-hidden transition-all relative ${
+        className={`bg-white min-h-[1000px] shadow-2xl rounded-lg mx-auto w-full ${viewportWidth} overflow-hidden transition-all duration-300 relative ${
           isOver ? 'ring-4 ring-blue-400 ring-inset ring-opacity-50 scale-[0.99]' : ''
         }`}
       >

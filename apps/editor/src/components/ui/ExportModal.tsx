@@ -45,7 +45,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, pageI
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ExportedPage.${framework === 'react' ? 'tsx' : 'html'}`;
+    const extensions: Record<string, string> = {
+      react: 'tsx',
+      html: 'html',
+      php: 'php'
+    };
+    a.download = `ExportedPage.${extensions[framework] || 'txt'}`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -55,7 +60,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, pageI
       <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between">
           <div className="flex gap-2">
-            {['react', 'html'].map((f) => (
+            {['react', 'html', 'php'].map((f) => (
               <button
                 key={f}
                 onClick={() => setFramework(f)}

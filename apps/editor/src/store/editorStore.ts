@@ -5,10 +5,12 @@ import { v4 as uuidv4 } from 'uuid';
 interface EditorState {
   pageData: PageData;
   selectedNodeId: string | null;
+  viewport: 'desktop' | 'tablet' | 'mobile';
   
   // Actions
   setPageData: (data: PageData) => void;
   setSelectedNodeId: (id: string | null) => void;
+  setViewport: (viewport: 'desktop' | 'tablet' | 'mobile') => void;
   
   // Node manipulations
   addNode: (parentId: string, type: ComponentType, index?: number) => void;
@@ -51,9 +53,11 @@ const initialPageData: PageData = {
 export const useEditorStore = create<EditorState>((set) => ({
   pageData: initialPageData,
   selectedNodeId: null,
+  viewport: 'desktop',
 
   setPageData: (data) => set({ pageData: data }),
   setSelectedNodeId: (id) => set({ selectedNodeId: id }),
+  setViewport: (viewport) => set({ viewport }),
 
   addNode: (parentId, type, index) => set((state) => {
     const newNode: PageNode = {

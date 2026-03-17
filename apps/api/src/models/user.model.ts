@@ -15,7 +15,7 @@ const UserSchema: Schema = new Schema({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (doc, ret) => {
+    transform: (doc, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.password;
@@ -25,14 +25,14 @@ const UserSchema: Schema = new Schema({
   }
 });
 
-UserSchema.pre<IUser>('save', async function (next) {
-  if (!this.isModified('password')) return next();
+UserSchema.pre('save', async function () {
+  const user = this as any;
+  if (!user.isModified('password')) return;
   try {
     const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password!, salt);
-    next();
+    user.password = await bcrypt.hash(user.password, salt);
   } catch (err: any) {
-    next(err);
+    throw err;
   }
 });
 

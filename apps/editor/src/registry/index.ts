@@ -53,10 +53,10 @@ export const componentRegistry: Record<ComponentType, ComponentDefinition> = {
     name: 'Párrafo de Texto',
     icon: 'text-icon',
     defaultProps: {
-      content: 'Escribe algo aquí...'
+      text: 'Escribe algo aquí...'
     },
     editableProps: [
-      { name: 'content', type: 'text', label: 'Contenido' }
+      { name: 'text', type: 'text', label: 'Contenido' }
     ]
   },
   Image: {
@@ -91,14 +91,15 @@ export const componentRegistry: Record<ComponentType, ComponentDefinition> = {
     name: 'Barra de Navegación',
     icon: 'layout-navbar',
     defaultProps: {
-      brand: 'CratWeb',
+      logo: 'CratWeb',
       links: [
-        { label: 'Inicio', url: '/' },
-        { label: 'Sobre Nosotros', url: '/about' }
+        { label: 'Inicio', href: '/' },
+        { label: 'Servicios', href: '/services' },
+        { label: 'Contacto', href: '/contact' }
       ]
     },
     editableProps: [
-      { name: 'brand', type: 'text', label: 'Nombre de la Marca' }
+      { name: 'logo', type: 'text', label: 'Nombre del Logo' }
     ]
   },
   Footer: {
@@ -106,7 +107,7 @@ export const componentRegistry: Record<ComponentType, ComponentDefinition> = {
     name: 'Pie de Página',
     icon: 'layout-footer',
     defaultProps: {
-      copyright: '© 2026 CratWeb. Todos los derechos reservados.'
+      copyright: `© ${new Date().getFullYear()} CratWeb. Todos los derechos reservados.`
     },
     editableProps: [
       { name: 'copyright', type: 'text', label: 'Texto de Copyright' }

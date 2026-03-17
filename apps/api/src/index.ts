@@ -8,6 +8,7 @@ import { httpLogger } from './middleware/logger';
 import { errorHandler, notFoundHandler } from './middleware/error';
 import pageRoutes from './routes/page.routes';
 import authRoutes from './routes/auth.routes';
+import projectRoutes from './routes/project.routes';
 
 dotenv.config();
 
@@ -43,6 +44,7 @@ app.use(express.json());
 
 // Rutas de la API
 app.use('/api/auth', authRoutes);
+app.use('/api/projects', projectRoutes);
 app.use('/api/pages', pageRoutes);
 
 // Endpoint de salud del sistema

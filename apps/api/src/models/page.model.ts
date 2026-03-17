@@ -2,7 +2,8 @@ import mongoose, { Schema, Document } from 'mongoose';
 import { PageData } from '@cratweb/schema';
 
 export interface IPage extends Document, Omit<PageData, 'id'> {
-  // Mongoose will add _id, but we can map id to _id or keep both
+  projectId?: mongoose.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
 }
 
 const PageSchema: Schema = new Schema({
@@ -15,7 +16,7 @@ const PageSchema: Schema = new Schema({
 }, {
   timestamps: true,
   toJSON: {
-    transform: (doc, ret) => {
+    transform: (doc, ret: any) => {
       ret.id = ret._id;
       delete ret._id;
       delete ret.__v;

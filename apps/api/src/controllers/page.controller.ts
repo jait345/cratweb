@@ -1,4 +1,5 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
+import { AuthRequest } from '../middleware/auth';
 import { pageService } from '../services/page.service';
 import { PageNodeSchema } from '@cratweb/schema';
 import { z } from 'zod';
@@ -6,24 +7,27 @@ import { z } from 'zod';
 const CreatePageSchema = z.object({
   title: z.string().min(3),
   slug: z.string().optional(),
+  projectId: z.string(),
   root: PageNodeSchema.optional(),
   theme: z.any().optional(),
 });
 
 export class PageController {
-  async getAll(req: Request, res: Response, next: NextFunction) {
+  async getAll(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const pages = await pageService.getAllPages();
+      const userId = req.user?._id.toString() as string;
+      const pages = await pageService.getAllPages(userId);
       res.json(pages);
     } catch (error) {
       next(error);
     }
   }
 
-  async getById(req: Request, res: Response, next: NextFunction) {
+  async getById(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const id = req.params.id;
-      const page = await pageService.getPageById(id);
+      const id = req.params.id as string;
+      const userId = req.user?._id.toString() as string;
+      const page = await pageService.getPageById(id, userId);
       if (!page) {
         return res.status(404).json({ message: 'Page not found' });
       }
@@ -33,20 +37,22 @@ export class PageController {
     }
   }
 
-  async create(req: Request, res: Response, next: NextFunction) {
+  async create(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const validatedData = CreatePageSchema.parse(req.body);
-      const newPage = await pageService.createPage(validatedData);
+      const userId = req.user?._id.toString() as string;
+      const newPage = await pageService.createPage({ ...validatedData, userId });
       res.status(201).json(newPage);
     } catch (error) {
       next(error);
     }
   }
 
-  async update(req: Request, res: Response, next: NextFunction) {
+  async update(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const id = req.params.id;
-      const updatedPage = await pageService.updatePage(id, req.body);
+      const id = req.params.id as string;
+      const userId = req.user?._id.toString() as string;
+      const updatedPage = await pageService.updatePage(id, userId, req.body);
       if (!updatedPage) {
         return res.status(404).json({ message: 'Page not found' });
       }
@@ -56,10 +62,11 @@ export class PageController {
     }
   }
 
-  async delete(req: Request, res: Response, next: NextFunction) {
+  async delete(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const id = req.params.id;
-      const deleted = await pageService.deletePage(id);
+      const id = req.params.id as string;
+      const userId = req.user?._id.toString() as string;
+      const deleted = await pageService.deletePage(id, userId);
       if (!deleted) {
         return res.status(404).json({ message: 'Page not found' });
       }
@@ -69,12 +76,24 @@ export class PageController {
     }
   }
 
-  async export(req: Request, res: Response, next: NextFunction) {
+  async export(req: AuthRequest, res: Response, next: NextFunction) {
     try {
       const id = req.params.id as string;
+      const userId = req.user?._id.toString() as string;
       const framework = (req.query.framework as string) || 'react';
-      const code = await pageService.exportPage(id, framework as any);
+      const code = await pageService.exportPage(id, userId, framework as any);
       res.json({ code });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async preview(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+      const userId = req.user?._id.toString() as string;
+      const html = await pageService.previewPage(id, userId);
+      res.send(html);
     } catch (error) {
       next(error);
     }

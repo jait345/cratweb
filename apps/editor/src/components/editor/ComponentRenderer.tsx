@@ -3,7 +3,8 @@ import { PageNode } from '@cratweb/schema';
 import { useEditorStore } from '../../store/editorStore';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { Button, Hero, Container } from '@cratweb/ui-kit';
+import { useDroppable } from '@dnd-kit/core';
+import { Button, Hero, Container, Navbar, Footer, Section } from '@cratweb/ui-kit';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -18,6 +19,16 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
   const selectedNodeId = useEditorStore((state) => state.selectedNodeId);
   
   const isSelected = selectedNodeId === node.id;
+  const isContainer = ['Container', 'Section', 'HeroSection'].includes(node.type);
+
+  const { setNodeRef, isOver } = useDroppable({
+    id: `droppable-${node.id}`,
+    disabled: !isContainer,
+    data: {
+      type: 'container',
+      nodeId: node.id
+    }
+  });
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -31,90 +42,121 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
     ));
   };
 
-  const baseStyles: React.CSSProperties = {
-    backgroundColor: node.styles.backgroundColor,
-    color: node.styles.color,
-    paddingTop: node.styles.padding?.top,
-    paddingBottom: node.styles.padding?.bottom,
-    paddingLeft: node.styles.padding?.left,
-    paddingRight: node.styles.padding?.right,
-    marginTop: node.styles.margin?.top,
-    marginBottom: node.styles.margin?.bottom,
-    marginLeft: node.styles.margin?.left,
-    marginRight: node.styles.margin?.right,
-    fontSize: node.styles.fontSize,
-    fontWeight: node.styles.fontWeight,
-    borderRadius: node.styles.borderRadius,
+  const getResponsiveStyles = (): React.CSSProperties => {
+    const viewport = useEditorStore.getState().viewport;
+    const base = node.styles;
+    const responsive = node.styles.responsive || {};
+    
+    let styles = { ...base };
+    
+    if (viewport === 'tablet' && responsive.tablet) {
+      styles = { ...styles, ...responsive.tablet };
+    } else if (viewport === 'mobile' && responsive.mobile) {
+      // Mobile inherits from tablet if tablet is defined, or from base
+      if (responsive.tablet) {
+        styles = { ...styles, ...responsive.tablet };
+      }
+      styles = { ...styles, ...responsive.mobile };
+    }
+
+    return {
+      backgroundColor: styles.backgroundColor,
+      color: styles.color,
+      paddingTop: styles.padding?.top,
+      paddingBottom: styles.padding?.bottom,
+      paddingLeft: styles.padding?.left,
+      paddingRight: styles.padding?.right,
+      marginTop: styles.margin?.top,
+      marginBottom: styles.margin?.bottom,
+      marginLeft: styles.margin?.left,
+      marginRight: styles.margin?.right,
+      fontSize: styles.fontSize,
+      fontWeight: styles.fontWeight,
+      borderRadius: styles.borderRadius,
+    };
   };
 
+  const baseStyles = getResponsiveStyles();
+
   const selectionClass = isSelected ? 'ring-2 ring-blue-500 ring-inset' : 'hover:ring-1 hover:ring-blue-300 hover:ring-inset';
+  const dropClass = isOver ? 'bg-blue-50 bg-opacity-30 ring-2 ring-blue-400 ring-dashed' : '';
 
   switch (node.type) {
     case 'Container':
       return (
-        <Container 
-          style={baseStyles}
+        <div 
+          ref={setNodeRef}
+          onClick={handleClick}
+          className={cn('transition-all relative', selectionClass, dropClass)}
         >
-          <div 
-            onClick={handleClick}
-            className={cn('w-full min-h-[50px] transition-all relative', selectionClass)}
-          >
+          <Container style={baseStyles}>
             {renderChildren()}
             {node.children?.length === 0 && (
-              <div className="p-4 text-gray-300 text-center border-2 border-dashed border-gray-100 rounded">
-                Contenedor vacío
+              <div className="p-12 text-gray-300 text-center border-2 border-dashed border-gray-100 rounded-lg">
+                Arrastra componentes aquí (Contenedor)
               </div>
             )}
-          </div>
-        </Container>
+          </Container>
+        </div>
       );
     
     case 'Section':
       return (
-        <section 
+        <div 
+          ref={setNodeRef}
           onClick={handleClick}
-          style={baseStyles}
-          className={cn('w-full min-h-[100px] transition-all relative', selectionClass)}
+          className={cn('transition-all relative', selectionClass, dropClass)}
         >
-          {renderChildren()}
-        </section>
+          <Section style={baseStyles}>
+            <Container>
+              {renderChildren()}
+              {node.children?.length === 0 && (
+                <div className="p-12 text-gray-300 text-center border-2 border-dashed border-gray-100 rounded-lg">
+                  Arrastra componentes aquí (Sección)
+                </div>
+              )}
+            </Container>
+          </Section>
+        </div>
       );
 
     case 'HeroSection':
       return (
-        <Hero
-          title={node.props.title || 'Título Hero'}
-          subtitle={node.props.subtitle}
-          ctaText={node.props.ctaText}
-          ctaLink={node.props.ctaLink}
-          style={baseStyles}
+        <div 
+          ref={setNodeRef}
           onClick={handleClick}
-          className={cn('transition-all relative', selectionClass)}
+          className={cn('transition-all relative', selectionClass, dropClass)}
         >
-          {renderChildren()}
-        </Hero>
+          <Hero
+            title={node.props.title || 'Título Hero'}
+            subtitle={node.props.subtitle}
+            ctaText={node.props.ctaText}
+            ctaLink={node.props.ctaLink}
+            style={baseStyles}
+          >
+            {renderChildren()}
+          </Hero>
+        </div>
       );
 
     case 'Button':
       return (
-        <Button
-          label={node.props.label || 'Haz clic aquí'}
-          variant={node.props.variant || 'primary'}
-          style={baseStyles}
-          onClick={handleClick}
-          className={cn('transition-all relative', selectionClass)}
-        />
+        <div onClick={handleClick} className={cn('inline-block transition-all relative', selectionClass)}>
+          <Button
+            label={node.props.label || 'Haz clic aquí'}
+            variant={node.props.variant || 'primary'}
+            style={baseStyles}
+          />
+        </div>
       );
 
     case 'Text':
       return (
-        <p
-          onClick={handleClick}
-          style={baseStyles}
-          className={cn('transition-all relative py-2', selectionClass)}
-        >
-          {node.props.text || 'Escribe algo aquí...'}
-        </p>
+        <div onClick={handleClick} className={cn('transition-all relative', selectionClass)}>
+          <p style={baseStyles} className="py-2">
+            {node.props.text || 'Escribe algo aquí...'}
+          </p>
+        </div>
       );
 
     case 'Image':
@@ -134,33 +176,24 @@ export const ComponentRenderer: React.FC<ComponentRendererProps> = ({ node }) =>
 
     case 'Navbar':
       return (
-        <nav
-          onClick={handleClick}
-          style={baseStyles}
-          className={cn('w-full flex items-center justify-between px-6 py-4 bg-white border-b transition-all relative', selectionClass)}
-        >
-          <div className="font-bold text-xl">{node.props.brand || 'CratWeb'}</div>
-          <div className="flex gap-4">
-            <span className="text-sm text-gray-600">Inicio</span>
-            <span className="text-sm text-gray-600">Servicios</span>
-            <span className="text-sm text-gray-600">Contacto</span>
-          </div>
-        </nav>
+        <div onClick={handleClick} className={cn('transition-all relative', selectionClass)}>
+          <Navbar
+            logo={node.props.logo || 'CratWeb'}
+            links={node.props.links || []}
+            style={baseStyles}
+          />
+        </div>
       );
 
     case 'Footer':
       return (
-        <footer
-          onClick={handleClick}
-          style={baseStyles}
-          className={cn('w-full py-10 px-6 bg-gray-900 text-white transition-all relative mt-auto', selectionClass)}
-        >
-          <div className="text-center">
-            <p className="text-sm opacity-60">
-              {node.props.copyright || `© ${new Date().getFullYear()} CratWeb. Todos los derechos reservados.`}
-            </p>
-          </div>
-        </footer>
+        <div onClick={handleClick} className={cn('transition-all relative', selectionClass)}>
+          <Footer
+            copyright={node.props.copyright || `© ${new Date().getFullYear()} CratWeb.`}
+            links={node.props.links || []}
+            style={baseStyles}
+          />
+        </div>
       );
 
     default:
