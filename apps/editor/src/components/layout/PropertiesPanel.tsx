@@ -335,3 +335,46 @@ const ColorGroup = ({ label, value, onChange }: any) => (
     </div>
   </div>
 );
+
+const ImagePickerGroup = ({ label, value, onChange }: any) => (
+  <div className="space-y-2">
+    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">{label}</label>
+    <div className="flex flex-col gap-2">
+      {value && (
+        <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-50 group">
+          <img src={value} alt="Preview" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+            <button 
+              onClick={() => (window as any).openAssetLibrary(onChange)}
+              className="p-2 bg-white/20 backdrop-blur-md text-white rounded-lg hover:bg-white/30 transition-colors"
+            >
+              <ImageIcon size={16} />
+            </button>
+            <button 
+              onClick={() => onChange('')}
+              className="p-2 bg-red-500/80 text-white rounded-lg hover:bg-red-600 transition-colors"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+      {!value && (
+        <button 
+          onClick={() => (window as any).openAssetLibrary(onChange)}
+          className="w-full py-6 bg-slate-50 border border-slate-200 border-dashed rounded-xl flex flex-col items-center gap-2 text-slate-400 hover:text-blue-500 hover:border-blue-500 hover:bg-blue-50/30 transition-all"
+        >
+          <ImageIcon size={24} />
+          <span className="text-[10px] font-bold uppercase">Seleccionar Imagen</span>
+        </button>
+      )}
+      <input 
+        type="text" 
+        value={value || ''} 
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="URL de la imagen..."
+        className="w-full px-4 py-2 bg-slate-50 border border-slate-100 rounded-xl text-[10px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all font-mono"
+      />
+    </div>
+  </div>
+);
